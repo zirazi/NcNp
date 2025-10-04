@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Nom propre ou nom commun ?</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Comic+Neue:wght@400;700&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      body {
+        font-family: "Comic Sans MS", "Comic Neue", cursive, sans-serif;
+        background: hsl(54, 88%, 94%);
+        margin: 0;
+        padding: 0;
+        overflow: hidden;
+      }
+      h1#main-title {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        margin: 20px 0 2px 0;
+        gap: 47px;
+      }
+      .title-part {
+        font-size: 1.4em;
+      }
+      .spacer {
+        display: inline-block;
+        width: 40px;
+      }
+      .categories-block {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 10px;
+        margin-bottom: 20px;
+      }
+      .categories-row {
+        display: flex;
+        flex-direction: row;
+        justify-content: center;
+        gap: 32px;
+        margin-bottom: 0;
+      }
+      .category {
+        background: #abdcff;
+        border: 4px solid #136acf;
+        border-radius: 10px;
+        box-shadow: 0 2px 8px #bbb;
+        width: 230px;
+        min-height: 110px;
+        margin: 5px;
+        padding: 8px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        transition: box-shadow 0.2s;
+      }
+      .category h2 {
+        font-size: 1.3em;
+        margin: 0 0 1px 0;
+        color: #000000;
+      }
+      .category .type-label {
+        font-size: 0.95em;
+        color: #170101;
+        margin-bottom: 6px;
+        font-family: inherit;
+      }
+      .category .dropzone {
+        min-height: 60px;
+        width: 100%;
+        min-width: 80px;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 5px;
+        justify-content: center;
+        align-items: center;
+        background: #eaf6ff;
+        border: 2px dashed #136acf;
+        transition: background 0.2s;
+      }
+      .dropzone.over {
+        background: #c7e9ff;
+      }
+      .words-block {
+        display: flex;
+        justify-content: center;
+        margin: 32px 0 16px 0;
+      }
+      .words {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 16px;
+        justify-content: center;
+        max-width: 800px;
+      }
+      .word {
+        background: #34e7ff;
+        border: 1.2px solid #008394;
+        border-radius: 8px;
+        padding: 8px 16px;
+        cursor: grab;
+        user-select: none;
+        font-size: 1.1em;
+        margin-bottom: 4px;
+        transition: background 0.2s;
+        box-shadow: 0 1px 4px #0001;
+      }
+      .word.selected {
+        background: #a5b4fc;
+      }
+      .word.correct {
+        background: #bbf7d0 !important;
+        color: #166534 !important;
+      }
+      .word.incorrect {
+        background: #fecaca !important;
+        color: #991b1b !important;
+        border: 2px solid #dc2626;
+      }
+      .word.dragging {
+        opacity: 0.5;
+      }
+      .actions {
+        text-align: center;
+        margin-top: 16px;
+      }
+      .check-btn,
+      .next-btn {
+        font-family: inherit;
+        font-size: 1.1em;
+        padding: 8px 24px;
+        border-radius: 8px;
+        border: none;
+        background: #4cf28f;
+        color: #000000;
+        border: 1.2px solid #12b362;
+        cursor: pointer;
+        transition: background 0.2s;
+      }
+      .check-btn:hover,
+      .next-btn:hover {
+        background: #3ad97a;
+      }
+      .check-btn:active,
+      .next-btn:active {
+        background: #2bc068;
+      }
+      .result {
+        text-align: center;
+        font-size: 1.2em;
+        margin-top: 16px;
+      }
+      @media (max-width: 900px) {
+        .categories-row {
+          flex-wrap: wrap;
+        }
+        .words {
+          width: 95vw;
+          max-width: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <h1 id="main-title">
+      <span class="title-part">💡Noms propres💡</span>
+      <span class="spacer"></span>
+      <span class="title-part">💡Noms communs💡</span>
+    </h1>
+    <div class="categories-block">
+      <div class="categories-row" id="categories-row-1"></div>
+      <div class="categories-row" id="categories-row-2"></div>
+    </div>
+    <div class="words-block">
+      <div class="words" id="words"></div>
+    </div>
+    <div class="actions">
+      <button class="check-btn" id="checkBtn">✅Vérifier</button>
+      <button class="next-btn" id="nextBtn" style="display: none">
+        Suivant
+      </button>
+    </div>
+    <div class="result" id="result"></div>
+
+    <script>
+      // Les mots et leur catégorie attendue
+      const data = [
+        // Prénoms
+        { word: "Julie", cat: "prénom" },
+        { word: "Delphine", cat: "prénom" },
+        { word: "Daphné", cat: "prénom" },
+        { word: "Myriam", cat: "prénom" },
+        { word: "Lucas", cat: "prénom" },
+        { word: "Emma", cat: "prénom" },
+        { word: "Noah", cat: "prénom" },
+        { word: "Léa", cat: "prénom" },
+        { word: "Sophie", cat: "prénom" },
+        { word: "Karim", cat: "prénom" },
+        { word: "Clara", cat: "prénom" },
+        { word: "Hugo", cat: "prénom" },
+        { word: "Maya", cat: "prénom" },
+        { word: "Thomas", cat: "prénom" },
+        { word: "Inès", cat: "prénom" },
+        // Noms de famille
+        { word: "Waeber", cat: "nom" },
+        { word: "Yerly", cat: "nom" },
+        { word: "Dupont", cat: "nom" },
+        { word: "Favre", cat: "nom" },
+        { word: "Lopez", cat: "nom" },
+        { word: "Bornoz", cat: "nom" },
+        // Pays
+        { word: "Suisse", cat: "pays" },
+        { word: "Japon", cat: "pays" },
+        { word: "Allemagne", cat: "pays" },
+        { word: "Angleterre", cat: "pays" },
+        { word: "France", cat: "pays" },
+        { word: "Italie", cat: "pays" },
+        { word: "Espagne", cat: "pays" },
+        { word: "Brésil", cat: "pays" },
+        { word: "Canada", cat: "pays" },
+        { word: "Mexique", cat: "pays" },
+        { word: "Chine", cat: "pays" },
+        { word: "Grèce", cat: "pays" },
+        { word: "Égypte", cat: "pays" },
+        { word: "Inde", cat: "pays" },
+        { word: "Maroc", cat: "pays" },
+        // Villes
+        { word: "Paris", cat: "ville" },
+        { word: "Berne", cat: "ville" },
+        { word: "Fribourg", cat: "ville" },
+        { word: "Londres", cat: "ville" },
+        { word: "Rome", cat: "ville" },
+        { word: "Madrid", cat: "ville" },
+        { word: "Tokyo", cat: "ville" },
+        { word: "Genève", cat: "ville" },
+        { word: "New York", cat: "ville" },
+        { word: "Pékin", cat: "ville" },
+        { word: "Zurich", cat: "ville" },
+        { word: "Athènes", cat: "ville" },
+        { word: "Le Caire", cat: "ville" },
+        { word: "Sydney", cat: "ville" },
+        { word: "Montréal", cat: "ville" },
+        // Personnes
+        { word: "enfant", cat: "personne" },
+        { word: "adulte", cat: "personne" },
+        { word: "bébé", cat: "personne" },
+        { word: "fille", cat: "personne" },
+        { word: "garçon", cat: "personne" },
+        { word: "femme", cat: "personne" },
+        { word: "homme", cat: "personne" },
+        { word: "ami", cat: "personne" },
+        { word: "professeur", cat: "personne" },
+        { word: "voisin", cat: "personne" },
+        { word: "camarade", cat: "personne" },
+        { word: "docteur", cat: "personne" },
+        { word: "artiste", cat: "personne" },
+        { word: "pompier", cat: "personne" },
+        { word: "policier", cat: "personne" },
+        // Objets
+        { word: "banane", cat: "objet" },
+        { word: "sac", cat: "objet" },
+        { word: "lampe", cat: "objet" },
+        { word: "stylo", cat: "objet" },
+        { word: "chaise", cat: "objet" },
+        { word: "table", cat: "objet" },
+        { word: "livre", cat: "objet" },
+        { word: "bouteille", cat: "objet" },
+        { word: "ordinateur", cat: "objet" },
+        { word: "téléphone", cat: "objet" },
+        { word: "clé", cat: "objet" },
+        { word: "lunettes", cat: "objet" },
+        { word: "voiture", cat: "objet" },
+        { word: "vélo", cat: "objet" },
+        { word: "montre", cat: "objet" },
+        // Animaux
+        { word: "chien", cat: "animal" },
+        { word: "souris", cat: "animal" },
+        { word: "poisson", cat: "animal" },
+        { word: "chat", cat: "animal" },
+        { word: "cheval", cat: "animal" },
+        { word: "vache", cat: "animal" },
+        { word: "poule", cat: "animal" },
+        { word: "mouton", cat: "animal" },
+        { word: "lion", cat: "animal" },
+        { word: "tigre", cat: "animal" },
+        { word: "zèbre", cat: "animal" },
+        { word: "ours", cat: "animal" },
+        { word: "grenouille", cat: "animal" },
+        { word: "éléphant", cat: "animal" },
+        { word: "aigle", cat: "animal" },
+        // Lieux
+        { word: "forêt", cat: "lieu" },
+        { word: "jardin", cat: "lieu" },
+        { word: "plage", cat: "lieu" },
+        { word: "école", cat: "lieu" },
+        { word: "parc", cat: "lieu" },
+        { word: "maison", cat: "lieu" },
+        { word: "gare", cat: "lieu" },
+        { word: "hôpital", cat: "lieu" },
+        { word: "musée", cat: "lieu" },
+        { word: "cinéma", cat: "lieu" },
+        { word: "bibliothèque", cat: "lieu" },
+        { word: "piscine", cat: "lieu" },
+        { word: "montagne", cat: "lieu" },
+        { word: "restaurant", cat: "lieu" },
+        { word: "stade", cat: "lieu" },
+      ];
+
+      // Les catégories et sous-catégories
+      const categories = [
+        { name: "Prénom", key: "prénom", type: "nom-propre" },
+        { name: "Nom de famille", key: "nom", type: "nom-propre" },
+        { name: "👩‍⚕️Personne", key: "personne", type: "nom-commun" },
+        { name: "🧺Objet", key: "objet", type: "nom-commun" },
+        { name: "Pays", key: "pays", type: "nom-propre" },
+        { name: "Ville", key: "ville", type: "nom-propre" },
+        { name: "🐭Animal", key: "animal", type: "nom-commun" },
+        { name: "🏫Lieu", key: "lieu", type: "nom-commun" },
+      ];
+
+      // Ordre des catégories
+      const categoriesOrder = [
+        ["prénom", "nom", "personne", "objet"],
+        ["pays", "ville", "animal", "lieu"],
+      ];
+
+      // Mélanger un tableau
+      function shuffle(array) {
+        for (let i = array.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [array[i], array[j]] = [array[j], array[i]];
+        }
+      }
+
+      // Générer les catégories dans l'ordre voulu
+      function renderCategories() {
+        const row1 = document.getElementById("categories-row-1");
+        const row2 = document.getElementById("categories-row-2");
+        row1.innerHTML = "";
+        row2.innerHTML = "";
+        [row1, row2].forEach((rowDiv, i) => {
+          categoriesOrder[i].forEach((key) => {
+            const cat = categories.find((c) => c.key === key);
+            const el = document.createElement("div");
+            el.className = "category " + cat.type;
+            el.innerHTML = `<h2>${cat.name}</h2><div class="dropzone" data-key="${cat.key}"></div>`;
+            el.querySelector(".dropzone").addEventListener(
+              "dragover",
+              dragOver
+            );
+            el.querySelector(".dropzone").addEventListener(
+              "dragleave",
+              dragLeave
+            );
+            el.querySelector(".dropzone").addEventListener("drop", drop);
+            rowDiv.appendChild(el);
+          });
+        });
+      }
+
+      // Générer les mots à classer
+      let motsExercice = [];
+      function renderWords() {
+        const wordsDiv = document.getElementById("words");
+        wordsDiv.innerHTML = "";
+        motsExercice.forEach((item, idx) => {
+          const el = document.createElement("div");
+          el.className = "word";
+          el.textContent = item.word;
+          el.draggable = true;
+          el.id = "word-" + idx;
+          el.dataset.cat = item.cat;
+          el.addEventListener("dragstart", dragStart);
+          el.addEventListener("touchstart", touchStart, { passive: false });
+          wordsDiv.appendChild(el);
+        });
+      }
+
+      // Nouvelle activité : 12 mots aléatoires
+      function nouvelleExercice() {
+        document
+          .querySelectorAll(".dropzone")
+          .forEach((dz) => (dz.innerHTML = ""));
+        motsExercice = [...data];
+        shuffle(motsExercice);
+        motsExercice = motsExercice.slice(0, 12);
+        renderWords();
+        document.getElementById("result").textContent = "";
+        document.getElementById("checkBtn").style.display = "";
+        document.getElementById("nextBtn").style.display = "none";
+        document.querySelectorAll(".word").forEach((w) => {
+          w.classList.remove("correct", "incorrect");
+        });
+      }
+
+      // Initialisation
+      renderCategories();
+      nouvelleExercice();
+
+      // Drag & Drop pour desktop
+      let dragged = null;
+      function dragStart(e) {
+        dragged = this;
+        setTimeout(() => this.classList.add("dragging"), 0);
+      }
+      function dragOver(e) {
+        e.preventDefault();
+        this.classList.add("over");
+      }
+      function dragLeave(e) {
+        this.classList.remove("over");
+      }
+      function drop(e) {
+        e.preventDefault();
+        this.classList.remove("over");
+        if (dragged) {
+          this.appendChild(dragged);
+          dragged.classList.remove("dragging");
+          dragged = null;
+        }
+      }
+
+      // Touch events pour iPad
+      let touchItem = null,
+        touchOffset = { x: 0, y: 0 },
+        origParent = null;
+      function touchStart(e) {
+        if (e.touches.length !== 1) return;
+        e.preventDefault();
+        touchItem = this;
+        origParent = this.parentNode;
+        this.classList.add("dragging");
+        const touch = e.touches[0];
+        touchOffset.x = touch.clientX - this.getBoundingClientRect().left;
+        touchOffset.y = touch.clientY - this.getBoundingClientRect().top;
+        this.style.position = "fixed";
+        this.style.zIndex = 1000;
+        moveAt(touch.clientX, touch.clientY);
+        document.body.appendChild(this);
+        touchItem._currentDropzone = null;
+        document.addEventListener("touchmove", touchMove, { passive: false });
+        document.addEventListener("touchend", touchEnd, { passive: false });
+      }
+
+      function moveAt(x, y) {
+        if (touchItem) {
+          touchItem.style.left = x - touchOffset.x + "px";
+          touchItem.style.top = y - touchOffset.y + "px";
+        }
+      }
+
+      function touchMove(e) {
+        if (!touchItem) return;
+        e.preventDefault();
+        const touch = e.touches[0];
+        moveAt(touch.clientX, touch.clientY);
+
+        // Cacher temporairement l'élément déplacé pour détecter ce qui est en dessous
+        touchItem.style.visibility = "hidden";
+        const elem = document.elementFromPoint(touch.clientX, touch.clientY);
+        touchItem.style.visibility = "visible";
+
+        // Chercher la dropzone (l'élément lui-même ou un parent)
+        let dropzone = null;
+        if (elem) {
+          if (elem.classList.contains("dropzone")) {
+            dropzone = elem;
+          } else {
+            dropzone = elem.closest(".dropzone");
+          }
+        }
+        touchItem._currentDropzone = dropzone;
+
+        // Surbrillance visuelle
+        document
+          .querySelectorAll(".dropzone.over")
+          .forEach((dz) => dz.classList.remove("over"));
+        if (touchItem._currentDropzone) {
+          touchItem._currentDropzone.classList.add("over");
+        }
+      }
+
+      function touchEnd(e) {
+        if (!touchItem) return;
+        e.preventDefault();
+
+        touchItem.classList.remove("dragging");
+        touchItem.style.position = "";
+        touchItem.style.left = "";
+        touchItem.style.top = "";
+        touchItem.style.zIndex = "";
+        document
+          .querySelectorAll(".dropzone.over")
+          .forEach((dz) => dz.classList.remove("over"));
+
+        // Trouver où déposer l'étiquette
+        let dropzone = touchItem._currentDropzone;
+
+        // Si pas de dropzone détectée pendant le mouvement, chercher à la position finale
+        if (!dropzone) {
+          const touch = e.changedTouches[0];
+          touchItem.style.visibility = "hidden";
+          const elem = document.elementFromPoint(touch.clientX, touch.clientY);
+          touchItem.style.visibility = "visible";
+
+          if (elem) {
+            if (elem.classList.contains("dropzone")) {
+              dropzone = elem;
+            } else {
+              dropzone = elem.closest(".dropzone");
+            }
+          }
+        }
+
+        // Déposer dans la dropzone ou retourner à l'origine
+        if (dropzone) {
+          dropzone.appendChild(touchItem);
+        } else {
+          origParent.appendChild(touchItem);
+        }
+
+        touchItem._currentDropzone = null;
+        touchItem = null;
+        document.removeEventListener("touchmove", touchMove);
+        document.removeEventListener("touchend", touchEnd);
+      }
+
+      // Vérification des réponses
+      document.getElementById("checkBtn").onclick = function () {
+        let correct = 0;
+        motsExercice.forEach((item) => {
+          let found = false;
+          categories.forEach((cat) => {
+            if (cat.key === item.cat) {
+              const dz = document.querySelector(
+                `.dropzone[data-key="${cat.key}"]`
+              );
+              Array.from(dz.children).forEach((wordEl) => {
+                if (wordEl.textContent === item.word) {
+                  found = true;
+                  wordEl.classList.add("correct");
+                  wordEl.classList.remove("incorrect");
+                }
+              });
+            }
+          });
+          if (!found) {
+            const wordEl = Array.from(document.querySelectorAll(".word")).find(
+              (w) => w.textContent === item.word
+            );
+            if (wordEl) {
+              wordEl.classList.add("incorrect");
+              wordEl.classList.remove("correct");
+            }
+          } else {
+            correct++;
+          }
+        });
+
+        const result = document.getElementById("result");
+        result.style.color = correct === 12 ? "#2ecc40" : "#e74c3c";
+        result.textContent = `Score : ${correct} / 12`;
+
+        document.getElementById("nextBtn").style.display = "";
+        document.getElementById("checkBtn").style.display = "none";
+      };
+
+      document.getElementById("nextBtn").onclick = function () {
+        nouvelleExercice();
+      };
+    </script>
+  </body>
+</html>
